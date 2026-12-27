@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DALTIPP TABLE — Pakli- és Zeneszerkesztő</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Fredoka', 'Rubik', 'system-ui', 'sans-serif'],
+            sans: ['Rubik', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FFF7E8',
+            ink: '#171717',
+            hitCoral: '#FF4F7B',
+            hitSun: '#FFD43B',
+            hitMint: '#12D6A0',
+            hitSky: '#2EC4FF',
+            hitGrape: '#9B5DE5',
+            hitOrange: '#FF7F2A',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FFF7E8;
+      background-image:
+        radial-gradient(#FFD43B 2.5px, transparent 2.5px),
+        radial-gradient(#FF4F7B 2px, transparent 2px),
+        radial-gradient(#12D6A0 2px, transparent 2px);
+      background-size: 96px 96px, 128px 128px, 112px 112px;
+      background-position: 0 0, 32px 48px, 64px 16px;
+      color: #171717;
+      min-height: 100vh;
+    }
+    .board-card { background: #fff; border: 3px solid #171717; box-shadow: 6px 6px 0 #171717; }
+    .board-card-sm { background: #fff; border: 3px solid #171717; box-shadow: 4px 4px 0 #171717; }
+    .btn-chunky {
+      border: 3px solid #171717;
+      box-shadow: 3px 3px 0 #171717;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      cursor: pointer;
+    }
+    .btn-chunky:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 #171717; }
+    .btn-chunky:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #171717; }
+    .btn-chunky:disabled { opacity: 0.45; cursor: not-allowed; }
+    .inp {
+      border: 3px solid #171717;
+      border-radius: 10px;
+      background: #FFF7E8;
+      padding: 8px 12px;
+      font-weight: 700;
+      outline: none;
+    }
+    .inp:focus { background: #FFFFFF; }
+    .nice-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+    .nice-scroll::-webkit-scrollbar-track { background: #FFF0D4; border-radius: 99px; }
+    .nice-scroll::-webkit-scrollbar-thumb { background: #171717; border-radius: 99px; }
+  </style>
+</head>
+<body class="font-sans antialiased">
+  <div id="toast" class="pointer-events-none fixed right-4 top-20 z-50 hidden rounded-xl border-[3px] border-ink bg-white px-4 py-2.5 font-display text-sm font-bold shadow-[4px_4px_0_#171717]"></div>
+
+  <!-- FELSŐ SÁV -->
+  <header class="sticky top-0 z-40 border-b-[3px] border-ink bg-hitSun px-4 py-2.5">
+    <div class="mx-auto flex max-w-[1520px] flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-lg border-[3px] border-ink bg-hitCoral text-white shadow-[2px_2px_0_#171717]">
+          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M9 18V5l12-2v13"></path>
+            <circle cx="6" cy="18" r="3"></circle>
+            <circle cx="18" cy="16" r="3"></circle>
+          </svg>
+        </div>
+        <div>
+          <div class="font-display text-2xl font-bold leading-none text-ink">
+            DALTIPP <span class="text-hitCoral">TABLE</span> <span class="text-base opacity-70">• Szerkesztő</span>
+          </div>
+          <div class="text-[11px] font-black uppercase tracking-wider text-ink/70">Paklik, előadók és offline zenék kezelése</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a id="linkBackGame" href="/daltipp" class="btn-chunky rounded-lg bg-white px-3 py-1.5 font-display text-sm font-bold text-ink">⟵ Vissza a játékhoz</a>
+        <button id="btnLogout" type="button" class="btn-chunky hidden rounded-lg bg-hitCoral px-3 py-1.5 font-display text-sm font-bold text-white">Kijelentkezés</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 1. JÁTÉKVEZETŐI BELÉPÉS (TIPP NÉLKÜL!) -->
+  <main id="loginView" class="flex min-h-[calc(100vh-70px)] items-center justify-center p-4">
+    <div class="board-card w-full max-w-md rounded-2xl p-7 text-center">
+      <div class="text-5xl">🔐</div>
+      <h1 class="mt-2 font-display text-3xl font-bold text-ink">Szerkesztő belépés</h1>
+      <p class="mt-1 text-sm font-bold text-ink/70">Add meg a játékvezetői kódot a paklik és zenék kezeléséhez.</p>
+      <div id="loginErr" class="mt-3 hidden rounded-lg border-2 border-ink bg-red-100 px-3 py-2 text-sm font-extrabold text-red-800"></div>
+      <form id="loginForm" class="mt-4 space-y-3">
+        <input id="loginCode" type="password" inputmode="numeric" maxlength="8" placeholder="••••"
+          class="inp w-full text-center font-display text-3xl tracking-[0.35em]" autocomplete="off" />
+        <button type="submit" class="btn-chunky w-full rounded-xl bg-hitCoral py-3.5 font-display text-xl font-bold text-white">
+          BELÉPÉS
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <!-- 2. FŐ SZERKESZTŐ FELÜLET -->
+  <main id="editorView" class="mx-auto hidden max-w-[1520px] p-4">
+    <div class="grid gap-4 lg:grid-cols-12">
+
+      <!-- BAL: Paklik listája -->
+      <aside class="space-y-3 lg:col-span-3">
+        <div class="board-card rounded-2xl p-4">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-display text-xl font-bold text-ink">Paklik</h2>
+            <div class="flex gap-1.5">
+              <button id="btnSpotifyModal" type="button" class="btn-chunky rounded-lg bg-[#1DB954] px-2.5 py-1 font-display text-xs font-bold text-ink">🟢 Spotify</button>
+              <button id="btnNewDeckModal" type="button" class="btn-chunky rounded-lg bg-hitMint px-2.5 py-1 font-display text-xs font-bold text-ink">+ Új pakli</button>
+            </div>
+          </div>
+          <div id="deckList" class="nice-scroll max-h-[68vh] space-y-2 overflow-y-auto pr-1"></div>
+        </div>
+      </aside>
+
+      <!-- JOBB: Aktív pakli részletei -->
+      <section class="lg:col-span-9">
+        <div id="noDeckSelected" class="board-card rounded-2xl p-10 text-center font-display text-xl font-bold text-ink/60">
+          Válassz egy paklit balról, vagy hozz létre egy újat!
+        </div>
+
+        <div id="deckWorkspace" class="hidden space-y-4">
+          <!-- Pakli fejléc + státusz -->
+          <div class="board-card rounded-2xl p-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div id="wsDeckEmoji" class="flex h-14 w-14 items-center justify-center rounded-xl border-[3px] border-ink bg-hitSky text-3xl shadow-[3px_3px_0_#171717]">🌍</div>
+                <div>
+                  <h1 id="wsDeckName" class="font-display text-3xl font-bold leading-none text-ink">Pakli neve</h1>
+                  <div id="wsDeckMeta" class="mt-1 text-xs font-extrabold text-ink/70">0 / 240 dal • 0 MB</div>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" data-tab="tracks" class="tab-btn btn-chunky rounded-lg bg-hitSun px-4 py-2 font-display text-sm font-bold text-ink">🎵 Dalok</button>
+                <button type="button" data-tab="add" class="tab-btn btn-chunky rounded-lg bg-white px-4 py-2 font-display text-sm font-bold text-ink">➕ Dal hozzáadása</button>
+                <button type="button" data-tab="settings" class="tab-btn btn-chunky rounded-lg bg-white px-4 py-2 font-display text-sm font-bold text-ink">⚙️ Beállítások & Letöltés</button>
+              </div>
+            </div>
+
+            <!-- Évtized eloszlás mini sávok -->
+            <div id="wsDecadeBars" class="mt-3 grid grid-cols-4 gap-1.5 sm:grid-cols-8"></div>
+          </div>
+
+          <!-- TAB 1: DALOK LISTÁJA -->
+          <div id="tab-tracks" class="board-card rounded-2xl p-4">
+            <div class="mb-3 flex flex-wrap items-center gap-2">
+              <input id="trackSearchInput" type="text" placeholder="Szűrés cím, előadó vagy év szerint..." class="inp flex-1 min-w-[200px]" />
+              <select id="trackDecadeFilter" class="inp">
+                <option value="">Minden évtized</option>
+                <option value="1950">1950-es</option>
+                <option value="1960">1960-as</option>
+                <option value="1970">1970-es</option>
+                <option value="1980">1980-as</option>
+                <option value="1990">1990-es</option>
+                <option value="2000">2000-es</option>
+                <option value="2010">2010-es</option>
+                <option value="2020">2020-as</option>
+              </select>
+              <span id="tracksFilteredCount" class="rounded-lg border-2 border-ink bg-cream px-3 py-2 text-xs font-black">0 dal</span>
+            </div>
+
+            <div class="nice-scroll max-h-[58vh] overflow-auto rounded-xl border-[3px] border-ink bg-cream">
+              <table class="w-full border-collapse text-left text-sm">
+                <thead class="sticky top-0 z-10 border-b-[3px] border-ink bg-hitSun text-xs font-black uppercase">
+                  <tr>
+                    <th class="p-2.5 w-12">▶</th>
+                    <th class="p-2.5 w-16">Év</th>
+                    <th class="p-2.5">Cím</th>
+                    <th class="p-2.5">Előadó</th>
+                    <th class="p-2.5 w-20">Méret</th>
+                    <th class="p-2.5 w-28 text-right">Művelet</th>
+                  </tr>
+                </thead>
+                <tbody id="tracksTableBody" class="divide-y-2 divide-ink/15 bg-white font-bold"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- TAB 2: DAL HOZZÁADÁSA (KERESÉS + KÉZI) -->
+          <div id="tab-add" class="hidden space-y-4">
+            <div class="board-card rounded-2xl p-4">
+              <h2 class="font-display text-xl font-bold text-ink">Keresés iTunes / Deezer katalógusban</h2>
+              <p class="text-xs font-bold text-ink/65">Keress rá egy dalra vagy előadóra, hallgasd meg és add hozzá egy kattintással — a szerver letölti a helyi `music/` mappába!</p>
+              <form id="searchForm" class="mt-3 flex flex-wrap gap-2">
+                <input id="searchQueryInput" type="text" placeholder="Pl. Queen Bohemian Rhapsody vagy Azahriah..." class="inp flex-1 min-w-[220px]" />
+                <label class="flex items-center gap-1.5 rounded-lg border-[3px] border-ink bg-cream px-3 text-xs font-black">
+                  <input id="searchByArtist" type="checkbox" class="h-4 w-4 accent-hitCoral" />
+                  Csak előadó
+                </label>
+                <button type="submit" class="btn-chunky rounded-xl bg-hitSky px-5 py-2 font-display text-base font-bold text-ink">🔍 Keresés</button>
+              </form>
+              <div id="searchResults" class="mt-3 space-y-2"></div>
+            </div>
+
+            <div class="board-card rounded-2xl p-4">
+              <h2 class="font-display text-xl font-bold text-ink">Kézi dal hozzáadása</h2>
+              <form id="manualAddForm" class="mt-3 grid gap-2 sm:grid-cols-12">
+                <input id="manTitle" type="text" placeholder="Dal címe" class="inp sm:col-span-4" required />
+                <input id="manArtist" type="text" placeholder="Előadó" class="inp sm:col-span-3" required />
+                <input id="manYear" type="number" min="1000" max="2100" placeholder="Év" class="inp sm:col-span-2" required />
+                <input id="manUrl" type="url" placeholder="Preview URL (opcionális)" class="inp sm:col-span-3" />
+                <button type="submit" class="btn-chunky rounded-xl bg-hitMint px-4 py-2 font-display text-base font-bold text-ink sm:col-span-12">+ Hozzáadás a paklihoz</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- TAB 3: BEÁLLÍTÁSOK, ELŐADÓK & AUTOMATIKUS LETÖLTÉS -->
+          <div id="tab-settings" class="hidden space-y-4">
+            <!-- Alapadatok & méret -->
+            <div class="board-card rounded-2xl p-4">
+              <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 class="font-display text-xl font-bold text-ink">Pakli adatai & célméret</h2>
+                <button id="btnDeleteDeck" type="button" class="btn-chunky rounded-lg bg-red-500 px-3 py-1.5 font-display text-xs font-bold text-white">🗑 Pakli törlése</button>
+              </div>
+              <form id="deckSettingsForm" class="grid gap-3 sm:grid-cols-12">
+                <div class="sm:col-span-5">
+                  <label class="mb-1 block text-[11px] font-black uppercase">Pakli neve</label>
+                  <input id="setDeckName" type="text" class="inp w-full" required />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="mb-1 block text-[11px] font-black uppercase">Emoji</label>
+                  <input id="setDeckEmoji" type="text" class="inp w-full text-center text-xl" maxlength="8" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="mb-1 block text-[11px] font-black uppercase">Szín</label>
+                  <input id="setDeckColor" type="color" class="h-[46px] w-full cursor-pointer rounded-lg border-[3px] border-ink bg-white p-1" />
+                </div>
+                <div class="sm:col-span-3">
+                  <label class="mb-1 block text-[11px] font-black uppercase">Cél méret (dal)</label>
+                  <input id="setDeckTarget" type="number" min="1" max="1000" class="inp w-full" required />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="mb-1 block text-[11px] font-black uppercase">Min. év</label>
+                  <input id="setDeckMinYear" type="number" min="1000" max="2100" class="inp w-full" required />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="mb-1 block text-[11px] font-black uppercase">Max. év</label>
+                  <input id="setDeckMaxYear" type="number" min="1000" max="2100" class="inp w-full" required />
+                </div>
+                <div class="sm:col-span-8">
+                  <label class="mb-1 block text-[11px] font-black uppercase">Leírás</label>
+                  <input id="setDeckDesc" type="text" class="inp w-full" />
+                </div>
+                <div class="sm:col-span-12">
+                  <button type="submit" class="btn-chunky rounded-xl bg-hitMint px-6 py-2.5 font-display text-base font-bold text-ink">💾 Beállítások mentése</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Automatikus letöltő (script.py integráció!) -->
+            <div class="board-card rounded-2xl p-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 class="font-display text-xl font-bold text-ink">⬇ Automatikus zenefeltöltés</h2>
+                  <p class="text-xs font-bold text-ink/65">A `script.py` kiegyensúlyozott évtized-kvótás letöltője (iTunes + Deezer tartalék, remix-szűrés).</p>
+                </div>
+                <div class="flex gap-2">
+                  <button id="btnStartDownload" type="button" class="btn-chunky rounded-xl bg-hitCoral px-5 py-2.5 font-display text-base font-bold text-white">▶ Letöltés indítása</button>
+                  <button id="btnStopDownload" type="button" class="btn-chunky hidden rounded-xl bg-hitSun px-5 py-2.5 font-display text-base font-bold text-ink">■ Leállítás</button>
+                </div>
+              </div>
+              <div id="jobStatusWrap" class="mt-3 hidden space-y-2">
+                <div class="flex justify-between text-xs font-black">
+                  <span id="jobStatusText">Fut...</span>
+                  <span id="jobProgressText">0 / 0</span>
+                </div>
+                <div class="h-4 w-full overflow-hidden rounded-full border-[3px] border-ink bg-cream">
+                  <div id="jobProgressBar" class="h-full w-0 bg-hitMint transition-all duration-300"></div>
+                </div>
+                <pre id="jobLog" class="nice-scroll max-h-44 overflow-y-auto rounded-xl border-[3px] border-ink bg-[#171717] p-3 font-mono text-[11px] text-hitMint"></pre>
+              </div>
+            </div>
+
+            <!-- Előadók listája -->
+            <div class="board-card rounded-2xl p-4">
+              <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 class="font-display text-xl font-bold text-ink">Előadók listája (<span id="artistCount">0</span>)</h2>
+                <button id="btnSaveArtists" type="button" class="btn-chunky rounded-lg bg-hitMint px-4 py-1.5 font-display text-sm font-bold text-ink">💾 Előadók mentése</button>
+              </div>
+              <form id="addArtistForm" class="mb-3 flex flex-wrap gap-2">
+                <input id="newArtistName" type="text" placeholder="Előadó neve (pl. Queen, Azahriah...)" class="inp flex-1 min-w-[200px]" required />
+                <select id="newArtistDecade" class="inp">
+                  <option value="1950">1950-es</option>
+                  <option value="1960">1960-as</option>
+                  <option value="1970">1970-es</option>
+                  <option value="1980">1980-as</option>
+                  <option value="1990" selected>1990-es</option>
+                  <option value="2000">2000-es</option>
+                  <option value="2010">2010-es</option>
+                  <option value="2020">2020-as</option>
+                </select>
+                <button type="submit" class="btn-chunky rounded-xl bg-hitSky px-4 py-2 font-display text-sm font-bold text-ink">+ Hozzáadás</button>
+              </form>
+              <div id="artistsGrid" class="nice-scroll flex max-h-64 flex-wrap gap-2 overflow-y-auto rounded-xl border-2 border-ink bg-cream p-3"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- SPOTIFY IMPORT MODAL -->
+  <div id="spotifyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 p-4">
+    <div class="board-card max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl p-6">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="font-display text-2xl font-bold text-ink">🟢 Spotify → Pakli</h2>
+        <button id="btnCloseSpotify" type="button" class="btn-chunky rounded-lg bg-white px-2.5 py-1 text-xs font-black">✕</button>
+      </div>
+      <p class="mt-1 text-xs font-bold text-ink/70">
+        Illessz be egy <strong>nyilvános</strong> Spotify lejátszási lista linket! A szerver kiolvassa a dalokat, és iTunes/Deezer segítségével letölti a 30 mp-es előnézeteket és évszámokat.
+      </p>
+
+      <div id="spError" class="mt-3 hidden rounded-lg border-2 border-ink bg-red-100 px-3 py-2 text-xs font-extrabold text-red-800"></div>
+
+      <div class="mt-3 space-y-3">
+        <div>
+          <label class="mb-1 block text-[11px] font-black uppercase">Spotify lejátszási lista link vagy ID</label>
+          <div class="flex gap-2">
+            <input id="spUrl" type="text" placeholder="https://open.spotify.com/playlist/..." class="inp flex-1 text-sm" />
+            <button id="btnSpPreview" type="button" class="btn-chunky shrink-0 rounded-xl bg-hitSky px-3.5 py-2 font-display text-sm font-bold text-ink">Előnézet</button>
+          </div>
+        </div>
+
+        <div id="spPreviewBox" class="hidden rounded-xl border-2 border-ink bg-cream p-3">
+          <div class="flex items-center justify-between">
+            <span id="spPreviewTitle" class="font-display text-base font-bold text-ink">Lista</span>
+            <span id="spPreviewCount" class="rounded border border-ink bg-hitMint px-2 py-0.5 text-[10px] font-black">0 dal</span>
+          </div>
+          <div id="spPreviewList" class="nice-scroll mt-2 max-h-36 space-y-1 overflow-y-auto text-xs font-bold text-ink/80"></div>
+        </div>
+
+        <details class="rounded-xl border-2 border-ink bg-cream p-2.5">
+          <summary class="cursor-pointer text-xs font-black uppercase text-ink/80">Vagy illessz be listát / Exportify CSV-t (100+ dalhoz is!)</summary>
+          <textarea id="spRawText" rows="5" placeholder="Queen - Bohemian Rhapsody&#10;a-ha - Take On Me&#10;VAGY Exportify CSV teljes tartalma fejléccel együtt..." class="inp mt-2 w-full text-xs"></textarea>
+        </details>
+
+        <div class="grid grid-cols-12 gap-2">
+          <div class="col-span-7">
+            <label class="mb-1 block text-[11px] font-black uppercase">Új pakli neve</label>
+            <input id="spDeckName" type="text" placeholder="Automatikus (Spotify név)" class="inp w-full text-sm" />
+          </div>
+          <div class="col-span-2">
+            <label class="mb-1 block text-[11px] font-black uppercase">Emoji</label>
+            <input id="spEmoji" type="text" value="🟢" class="inp w-full text-center text-lg" maxlength="8" />
+          </div>
+          <div class="col-span-3">
+            <label class="mb-1 block text-[11px] font-black uppercase">Szín</label>
+            <input id="spColor" type="color" value="#12D6A0" class="h-[42px] w-full cursor-pointer rounded-lg border-[3px] border-ink p-1" />
+          </div>
+        </div>
+
+        <button id="btnSpImport" type="button" class="btn-chunky w-full rounded-xl bg-[#1DB954] py-3 font-display text-lg font-bold text-ink">
+          ⬇ Importálás & Letöltés indítása
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ÚJ PAKLI MODAL -->
+  <div id="newDeckModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 p-4">
+    <div class="board-card w-full max-w-md rounded-2xl p-6">
+      <h2 class="font-display text-2xl font-bold text-ink">Új pakli létrehozása</h2>
+      <form id="newDeckForm" class="mt-4 space-y-3">
+        <div>
+          <label class="mb-1 block text-[11px] font-black uppercase">Név</label>
+          <input id="ndName" type="text" placeholder="Pl. 90-es évek Retro" class="inp w-full" required />
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="mb-1 block text-[11px] font-black uppercase">Azonosító</label>
+            <input id="ndId" type="text" placeholder="retro90" class="inp w-full" />
+          </div>
+          <div>
+            <label class="mb-1 block text-[11px] font-black uppercase">Emoji</label>
+            <input id="ndEmoji" type="text" value="🎵" class="inp w-full text-center text-xl" maxlength="8" />
+          </div>
+          <div>
+            <label class="mb-1 block text-[11px] font-black uppercase">Szín</label>
+            <input id="ndColor" type="color" value="#FF7F2A" class="h-[46px] w-full cursor-pointer rounded-lg border-[3px] border-ink p-1" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="mb-1 block text-[11px] font-black uppercase">Min. év</label>
+            <input id="ndMin" type="number" value="1950" min="1000" max="2100" class="inp w-full" />
+          </div>
+          <div>
+            <label class="mb-1 block text-[11px] font-black uppercase">Max. év</label>
+            <input id="ndMax" type="number" value="2026" min="1000" max="2100" class="inp w-full" />
+          </div>
+          <div>
+            <label class="mb-1 block text-[11px] font-black uppercase">Méret</label>
+            <input id="ndTarget" type="number" value="100" min="1" max="1000" class="inp w-full" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="btnCancelNewDeck" type="button" class="btn-chunky rounded-xl bg-white px-4 py-2 font-display text-sm font-bold">Mégse</button>
+          <button type="submit" class="btn-chunky rounded-xl bg-hitMint px-5 py-2 font-display text-sm font-bold">Létrehozás</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DAL SZERKESZTÉSE MODAL -->
+  <div id="editTrackModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 p-4">
+    <div class="board-card w-full max-w-md rounded-2xl p-6">
+      <h2 class="font-display text-2xl font-bold text-ink">Dal szerkesztése</h2>
+      <form id="editTrackForm" class="mt-4 space-y-3">
+        <input id="etId" type="hidden" />
+        <div>
+          <label class="mb-1 block text-[11px] font-black uppercase">Cím</label>
+          <input id="etTitle" type="text" class="inp w-full" required />
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-black uppercase">Előadó</label>
+          <input id="etArtist" type="text" class="inp w-full" required />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="mb-1 block text-[11px] font-black uppercase">Évszám</label>
+            <input id="etYear" type="number" min="1000" max="2100" class="inp w-full" required />
+          </div>
+          <div>
+            <label class="mb-1 block text-[11px] font-black uppercase">Szín</label>
+            <input id="etAccent" type="color" class="h-[46px] w-full cursor-pointer rounded-lg border-[3px] border-ink p-1" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="btnCancelEditTrack" type="button" class="btn-chunky rounded-xl bg-white px-4 py-2 font-display text-sm font-bold">Mégse</button>
+          <button type="submit" class="btn-chunky rounded-xl bg-hitMint px-5 py-2 font-display text-sm font-bold">Mentés</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <audio id="previewAudio" preload="none"></audio>
+
+  <script>
+    const BASE_PATH = (location.pathname === '/daltipp' || location.pathname.startsWith('/daltipp/')) ? '/daltipp' : '';
+    const $ = (id) => document.getElementById(id);
+    const audio = $('previewAudio');
+
+    const app = {
+      token: sessionStorage.getItem('daltipp_editor_token') || '',
+      decks: [],
+      selectedDeckId: null,
+      tracks: [],
+      draftQueries: [],
+      activeTab: 'tracks',
+      playingKey: null,
+      pollTimer: null,
+    };
+
+    $('linkBackGame').href = BASE_PATH || '/';
+
+    let toastTimer = null;
+    function showToast(msg, bg = '#12D6A0') {
+      const t = $('toast');
+      t.textContent = msg;
+      t.style.backgroundColor = bg;
+      t.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+
+    function fmtBytes(b) {
+      if (!b || b <= 0) return '0 KB';
+      if (b < 1024 * 1024) return `${(b / 1024).toFixed(0)} KB`;
+      return `${(b / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    async function api(urlPath, opts = {}) {
+      const headers = { ...(opts.headers || {}) };
+      if (app.token) headers.Authorization = `Bearer ${app.token}`;
+      if (opts.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+      const res = await fetch(`${BASE_PATH}${urlPath}`, { ...opts, headers });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401 && urlPath !== '/api/editor/login') {
+        logoutLocal();
+        throw new Error('Lejárt munkamenet — jelentkezz be újra!');
+      }
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function logoutLocal() {
+      app.token = '';
+      sessionStorage.removeItem('daltipp_editor_token');
+      clearInterval(app.pollTimer);
+      $('loginView').classList.remove('hidden');
+      $('editorView').classList.add('hidden');
+      $('btnLogout').classList.add('hidden');
+    }
+
+    function enterEditor() {
+      $('loginView').classList.add('hidden');
+      $('editorView').classList.remove('hidden');
+      $('btnLogout').classList.remove('hidden');
+      loadDecks(true);
+      clearInterval(app.pollTimer);
+      app.pollTimer = setInterval(pollJobs, 2000);
+    }
+
+    async function loadDecks(autoSelect = false) {
+      const data = await api('/api/editor/decks');
+      app.decks = data.decks || [];
+      renderDeckList();
+      if (autoSelect && !app.selectedDeckId && app.decks.length > 0) {
+        selectDeck(app.decks[0].id);
+      } else if (app.selectedDeckId) {
+        const cur = app.decks.find((d) => d.id === app.selectedDeckId);
+        if (cur) renderDeckHeader(cur);
+      }
+    }
+
+    function renderDeckList() {
+      const box = $('deckList');
+      box.innerHTML = '';
+      app.decks.forEach((d) => {
+        const act = d.id === app.selectedDeckId;
+        const pct = Math.min(100, Math.round((d.trackCount / Math.max(1, d.targetCount)) * 100));
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `btn-chunky w-full rounded-xl p-3 text-left ${act ? 'bg-hitSun' : 'bg-cream'}`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="truncate font-display text-base font-bold text-ink">${d.emoji} ${d.name}</span>
+            ${d.job?.status === 'running' ? '<span class="animate-pulse rounded bg-hitCoral px-1.5 py-0.5 text-[9px] font-black text-white">LETÖLTÉS</span>' : ''}
+          </div>
+          <div class="mt-1 flex justify-between text-[11px] font-extrabold text-ink/70">
+            <span>${d.trackCount} / ${d.targetCount} dal</span>
+            <span>${fmtBytes(d.totalBytes)}</span>
+          </div>
+          <div class="mt-1.5 h-2 w-full overflow-hidden rounded-full border border-ink bg-white">
+            <div class="h-full bg-hitMint" style="width:${pct}%"></div>
+          </div>
+        `;
+        btn.addEventListener('click', () => selectDeck(d.id));
+        box.appendChild(btn);
+      });
+    }
+
+    function renderDeckHeader(deck) {
+      $('noDeckSelected').classList.add('hidden');
+      $('deckWorkspace').classList.remove('hidden');
+      $('wsDeckEmoji').textContent = deck.emoji;
+      $('wsDeckEmoji').style.backgroundColor = deck.color;
+      $('wsDeckName').textContent = deck.name;
+      $('wsDeckMeta').textContent = `${deck.trackCount} / ${deck.targetCount} dal • ${deck.years} • ${fmtBytes(deck.totalBytes)} • ${(deck.queries || []).length} előadó`;
+
+      const bars = $('wsDecadeBars');
+      const decs = [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020];
+      bars.innerHTML = decs
+        .map((dec) => {
+          const cnt = deck.decadeCounts?.[dec] || 0;
+          return `<div class="rounded-lg border-2 border-ink bg-cream px-2 py-1 text-center"><div class="text-[10px] font-black opacity-65">${dec}s</div><div class="font-display text-base font-bold leading-none">${cnt}</div></div>`;
+        })
+        .join('');
+
+      // Job státusz frissítése
+      renderJobBox(deck.job);
+    }
+
+    function renderJobBox(job) {
+      const wrap = $('jobStatusWrap');
+      const startBtn = $('btnStartDownload');
+      const stopBtn = $('btnStopDownload');
+      if (!job) {
+        wrap.classList.add('hidden');
+        startBtn.classList.remove('hidden');
+        stopBtn.classList.add('hidden');
+        return;
+      }
+      wrap.classList.remove('hidden');
+      const running = job.status === 'running';
+      startBtn.classList.toggle('hidden', running);
+      stopBtn.classList.toggle('hidden', !running);
+      $('jobStatusText').textContent = running ? `Letöltés folyamatban: ${job.currentArtist || '...'}` : job.status === 'done' ? 'Kész!' : job.status === 'stopped' ? 'Leállítva' : 'Hiba';
+      $('jobProgressText').textContent = `${job.current} / ${job.target} (+${job.added})`;
+      const pct = Math.min(100, Math.round((job.current / Math.max(1, job.target)) * 100));
+      $('jobProgressBar').style.width = `${pct}%`;
+      const logEl = $('jobLog');
+      logEl.textContent = (job.log || []).join('\n');
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    async function selectDeck(deckId) {
+      app.selectedDeckId = deckId;
+      renderDeckList();
+      const data = await api(`/api/editor/decks/${encodeURIComponent(deckId)}/tracks`);
+      app.tracks = data.tracks || [];
+      app.draftQueries = (data.deck.queries || []).map((q) => [q[0], Number(q[1])]);
+      renderDeckHeader(data.deck);
+      renderTracks();
+      fillSettingsForm(data.deck);
+      renderArtists();
+    }
+
+    function fillSettingsForm(deck) {
+      $('setDeckName').value = deck.name;
+      $('setDeckEmoji').value = deck.emoji;
+      $('setDeckColor').value = deck.color;
+      $('setDeckTarget').value = deck.targetCount;
+      $('setDeckMinYear').value = deck.minYear;
+      $('setDeckMaxYear').value = deck.maxYear;
+      $('setDeckDesc').value = deck.desc || '';
+    }
+
+    function togglePreview(key, src) {
+      if (app.playingKey === key && !audio.paused) {
+        audio.pause();
+        app.playingKey = null;
+        return;
+      }
+      app.playingKey = key;
+      audio.src = src;
+      audio.play().catch(() => showToast('Nem sikerült lejátszani!', '#FF4F7B'));
+    }
+
+    function renderTracks() {
+      const q = $('trackSearchInput').value.trim().toLowerCase();
+      const decFilter = $('trackDecadeFilter').value;
+      const filtered = app.tracks.filter((t) => {
+        if (decFilter && String(Math.floor(Number(t.year) / 10) * 10) !== decFilter) return false;
+        if (q && !`${t.title} ${t.artist} ${t.year}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      $('tracksFilteredCount').textContent = `${filtered.length} dal`;
+
+      const tb = $('tracksTableBody');
+      tb.innerHTML = '';
+      filtered.forEach((t) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-cream/60';
+        const audioUrl = t.hasLocalFile
+          ? `${BASE_PATH}/api/editor/audio/${encodeURIComponent(app.selectedDeckId)}/${encodeURIComponent(t.id)}?token=${encodeURIComponent(app.token)}`
+          : /^https?:\/\//i.test(t.previewUrl || '')
+          ? t.previewUrl
+          : '';
+        tr.innerHTML = `
+          <td class="p-2">${audioUrl ? `<button type="button" data-play="${t.id}" class="btn-chunky h-8 w-8 rounded-md bg-hitMint text-xs font-black">▶</button>` : '—'}</td>
+          <td class="p-2 font-display text-base font-bold">${t.year}</td>
+          <td class="p-2 max-w-[260px] truncate">${t.title}</td>
+          <td class="p-2 max-w-[200px] truncate text-hitCoral">${t.artist}</td>
+          <td class="p-2 text-xs opacity-70">${t.hasLocalFile ? fmtBytes(t.fileSize) : 'URL'}</td>
+          <td class="p-2 text-right space-x-1">
+            <button type="button" data-edit="${t.id}" class="btn-chunky rounded-md bg-hitSun px-2 py-1 text-xs">✎</button>
+            <button type="button" data-del="${t.id}" class="btn-chunky rounded-md bg-hitCoral px-2 py-1 text-xs text-white">✕</button>
+          </td>
+        `;
+        const pb = tr.querySelector('[data-play]');
+        if (pb) pb.addEventListener('click', () => togglePreview(`tr-${t.id}`, audioUrl));
+        tr.querySelector('[data-edit]').addEventListener('click', () => openEditTrack(t));
+        tr.querySelector('[data-del]').addEventListener('click', async () => {
+          if (!confirm(`Törlöd ezt a dalt: ${t.artist} – ${t.title}?`)) return;
+          try {
+            const res = await api(`/api/editor/decks/${encodeURIComponent(app.selectedDeckId)}/tracks/${encodeURIComponent(t.id)}`, { method: 'DELETE' });
+            app.tracks = app.tracks.filter((x) => x.id !== t.id);
+            renderTracks();
+            if (res.deck) renderDeckHeader(res.deck);
+            loadDecks();
+            showToast('Dal törölve!', '#FFD43B');
+          } catch (e) { showToast(e.message, '#FF4F7B'); }
+        });
+        tb.appendChild(tr);
+      });
+    }
+
+    function openEditTrack(t) {
+      $('etId').value = t.id;
+      $('etTitle').value = t.title;
+      $('etArtist').value = t.artist;
+      $('etYear').value = t.year;
+      $('etAccent').value = t.accent || '#2EC4FF';
+      $('editTrackModal').classList.remove('hidden');
+      $('editTrackModal').classList.add('flex');
+    }
+
+    function renderArtists() {
+      $('artistCount').textContent = String(app.draftQueries.length);
+      const grid = $('artistsGrid');
+      grid.innerHTML = '';
+      const sorted = app.draftQueries.map((q, idx) => ({ artist: q[0], decade: q[1], idx })).sort((a, b) => a.decade - b.decade || a.artist.localeCompare(b.artist));
+      sorted.forEach((item) => {
+        const chip = document.createElement('div');
+        chip.className = 'flex items-center gap-1.5 rounded-lg border-2 border-ink bg-white px-2.5 py-1 text-xs font-extrabold shadow-[2px_2px_0_#171717]';
+        chip.innerHTML = `<span class="rounded bg-hitSun px-1.5 py-0.5 text-[10px] font-black">${item.decade}s</span><span>${item.artist}</span><button type="button" class="ml-1 text-hitCoral font-black hover:scale-125">✕</button>`;
+        chip.querySelector('button').addEventListener('click', () => {
+          app.draftQueries.splice(item.idx, 1);
+          renderArtists();
+        });
+        grid.appendChild(chip);
+      });
+    }
+
+    function switchTab(name) {
+      app.activeTab = name;
+      ['tracks', 'add', 'settings'].forEach((t) => $(`tab-${t}`).classList.toggle('hidden', t !== name));
+      document.querySelectorAll('.tab-btn').forEach((b) => {
+        const act = b.dataset.tab === name;
+        b.classList.toggle('bg-hitSun', act);
+        b.classList.toggle('bg-white', !act);
+      });
+    }
+
+    async function pollJobs() {
+      if (!app.token) return;
+      try {
+        const data = await api('/api/editor/jobs');
+        const myJob = (data.jobs || []).find((j) => j.deckId === app.selectedDeckId);
+        if (myJob) {
+          renderJobBox(myJob);
+          if (myJob.status === 'running') {
+            loadDecks();
+          }
+        }
+      } catch {}
+    }
+
+    // ---- Események ----
+    $('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('loginErr').classList.add('hidden');
+      try {
+        const data = await api('/api/editor/login', { method: 'POST', body: JSON.stringify({ code: $('loginCode').value }) });
+        app.token = data.token;
+        sessionStorage.setItem('daltipp_editor_token', data.token);
+        $('loginCode').value = '';
+        enterEditor();
+      } catch (err) {
+        $('loginErr').textContent = err.message;
+        $('loginErr').classList.remove('hidden');
+      }
+    });
+
+    $('btnLogout').addEventListener('click', async () => {
+      try { await api('/api/editor/logout', { method: 'POST' }); } catch {}
+      logoutLocal();
+    });
+
+    document.querySelectorAll('.tab-btn').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    $('trackSearchInput').addEventListener('input', renderTracks);
+    $('trackDecadeFilter').addEventListener('change', renderTracks);
+
+    // Keresés
+    $('searchForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const q = $('searchQueryInput').value.trim();
+      if (!q || !app.selectedDeckId) return;
+      const box = $('searchResults');
+      box.innerHTML = '<div class="p-3 text-sm font-bold opacity-60">Keresés...</div>';
+      try {
+        const data = await api(`/api/editor/decks/${encodeURIComponent(app.selectedDeckId)}/tracks/search`, {
+          method: 'POST',
+          body: JSON.stringify({ query: q, byArtist: $('searchByArtist').checked }),
+        });
+        const items = data.results || [];
+        if (items.length === 0) {
+          box.innerHTML = '<div class="p-3 text-sm font-bold opacity-60">Nincs találat.</div>';
+          return;
+        }
+        box.innerHTML = '';
+        items.forEach((it) => {
+          const row = document.createElement('div');
+          row.className = 'flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-ink bg-cream p-2.5';
+          row.innerHTML = `
+            <div class="flex min-w-0 items-center gap-2.5">
+              <button type="button" data-prev class="btn-chunky h-9 w-9 shrink-0 rounded-lg bg-hitMint text-xs font-black">▶</button>
+              <div class="min-w-0">
+                <div class="truncate text-sm font-extrabold">${it.trackName}</div>
+                <div class="truncate text-xs font-bold text-hitCoral">${it.artistName} • <span class="text-ink">${it.year}</span> • <span class="uppercase opacity-60">${it.source}</span></div>
+              </div>
+            </div>
+            <button type="button" data-add ${it.alreadyInDeck ? 'disabled' : ''} class="btn-chunky rounded-lg ${it.alreadyInDeck ? 'bg-white' : 'bg-hitSun'} px-3 py-1.5 font-display text-xs font-bold">
+              ${it.alreadyInDeck ? 'Már benne' : '+ Hozzáadás'}
+            </button>
+          `;
+          row.querySelector('[data-prev]').addEventListener('click', () => togglePreview(`sr-${it.trackId}`, it.previewUrl));
+          const addBtn = row.querySelector('[data-add]');
+          addBtn.addEventListener('click', async () => {
+            addBtn.disabled = true;
+            addBtn.textContent = 'Letöltés...';
+            try {
+              const res = await api(`/api/editor/decks/${encodeURIComponent(app.selectedDeckId)}/tracks`, {
+                method: 'POST',
+                body: JSON.stringify({ trackId: it.trackId, title: it.trackName, artist: it.artistName, year: it.year, previewUrl: it.previewUrl, ext: it.ext }),
+              });
+              app.tracks.push({ ...res.track, hasLocalFile: !/^https?:\/\//i.test(res.track.previewUrl || ''), fileSize: 0 });
+              addBtn.textContent = 'Hozzáadva ✓';
+              if (res.deck) renderDeckHeader(res.deck);
+              renderTracks();
+              loadDecks();
+              showToast(`Hozzáadva: ${it.artistName} – ${it.trackName}!`);
+            } catch (err) {
+              addBtn.disabled = false;
+              addBtn.textContent = '+ Hozzáadás';
+              showToast(err.message, '#FF4F7B');
+            }
+          });
+          box.appendChild(row);
+        });
+      } catch (err) {
+        box.innerHTML = `<div class="p-3 text-sm font-bold text-red-700">${err.message}</div>`;
+      }
+    });
+
+    // Kézi hozzáadás
+    $('manualAddForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!app.selectedDeckId) return;
+      try {
+        const res = await api(`/api/editor/decks/${encodeURIComponent(app.selectedDeckId)}/tracks`, {
+          method: 'POST',
+          body: JSON.stringify({
+            title: $('manTitle').value,
+            artist: $('manArtist').value,
+            year: parseInt($('manYear').value, 10),
+            previewUrl: $('manUrl').value,
+          }),
+        });
+        app.tracks.push(res.track);
+        $('manualAddForm').reset();
+        renderTracks();
+        if (res.deck) renderDeckHeader(res.deck);
+        loadDecks();
+        showToast('Dal hozzáadva!');
+      } catch (err) { showToast(err.message, '#FF4F7B'); }
+    });
+
+    // Pakli beállítások mentése
+    $('deckSettingsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!app.selectedDeckId) return;
+      try {
+        const res = await api(`/api/editor/decks/${encodeURIComponent(app.selectedDeckId)}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            name: $('setDeckName').value,
+            emoji: $('setDeckEmoji').value,
+            color: $('setDeckColor').value,
+            targetCount: parseInt($('setDeckTarget').value, 10),
+            minYear: parseInt($('setDeckMinYear').value, 10),
+            maxYear: parseInt($('setDeckMaxYear').value, 10),
+            desc: $('setDeckDesc').value,
+          }),
+        });
+        renderDeckHeader(res.deck);
+        loadDecks();
+        showToast('Pakli beállításai mentve!');
+      } catch (err) { showToast(err.message, '#FF4F7B'); }
+    });
+
+    // Előadók kezelése
+    $('addArtistForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = $('newArtistName').value.trim();
+      const dec = parseInt($('newArtistDecade').value, 10);
+      if (!name) return;
+      app.draftQueries.push([name, dec]);
+      $('newArtistName').value = '';
+      renderArtists();
+    });
+    $('btnSaveArtists').addEventListener('click', async () => {
+      if (!app.selectedDeckId) return;
+      try {
+        const res = await api(`/api/editor/decks/${encodeURIComponent(app.selectedDeckId)}`, {
+          method: 'PUT',
+          body: JSON.stringify({ queries: app.draftQueries }),
+        });
+        renderDeckHeader(res.deck);
+        showToast('Előadók listája mentve!');
+      } catch (err) { showToast(err.message, '#FF4F7B'); }
+    });
+
+    // Automatikus letöltés
+    $('btnStartDownload').addEventListener('click', async () => {
+      if (!app.selectedDeckId) return;
+      try {
+        await api(`/api/editor/decks/${encodeURIComponent(app.selectedDeckId)}/download`, { method: 'POST' });
+        showToast('Letöltés elindult a háttérben! ⬇', '#FFD43B');
+        pollJobs();
+      } catch (err) { showToast(err.message, '#FF4F7B'); }
+    });
+    $('btnStopDownload').addEventListener('click', async () => {
+      if (!app.selectedDeckId) return;
+      try {
+        await api(`/api/editor/decks/${encodeURIComponent(app.selectedDeckId)}/download/stop`, { method: 'POST' });
+        showToast('Leállítás kérve...', '#FFD43B');
+      } catch (err) { showToast(err.message, '#FF4F7B'); }
+    });
+
+    // Pakli törlése
+    $('btnDeleteDeck').addEventListener('click', async () => {
+      if (!app.selectedDeckId) return;
+      if (!confirm('Biztosan törlöd ezt a paklit a listából?')) return;
+      const delFiles = confirm('A letöltött hangfájlokat is töröljük a lemezről?');
+      try {
+        await api(`/api/editor/decks/${encodeURIComponent(app.selectedDeckId)}?deleteFiles=${delFiles ? '1' : '0'}`, { method: 'DELETE' });
+        app.selectedDeckId = null;
+        $('deckWorkspace').classList.add('hidden');
+        $('noDeckSelected').classList.remove('hidden');
+        loadDecks(true);
+        showToast('Pakli törölve!', '#FFD43B');
+      } catch (err) { showToast(err.message, '#FF4F7B'); }
+    });
+
+    // Spotify Import modal
+    let spPreviewTracks = null;
+    $('btnSpotifyModal').addEventListener('click', () => {
+      spPreviewTracks = null;
+      $('spError').classList.add('hidden');
+      $('spPreviewBox').classList.add('hidden');
+      $('spotifyModal').classList.remove('hidden');
+      $('spotifyModal').classList.add('flex');
+    });
+    $('btnCloseSpotify').addEventListener('click', () => {
+      $('spotifyModal').classList.add('hidden');
+      $('spotifyModal').classList.remove('flex');
+    });
+    $('btnSpPreview').addEventListener('click', async () => {
+      const url = $('spUrl').value.trim();
+      $('spError').classList.add('hidden');
+      if (!url) {
+        $('spError').textContent = 'Illeszd be a Spotify lejátszási lista linkjét!';
+        $('spError').classList.remove('hidden');
+        return;
+      }
+      $('btnSpPreview').disabled = true;
+      $('btnSpPreview').textContent = 'Betöltés...';
+      try {
+        const res = await api('/api/editor/spotify/preview', { method: 'POST', body: JSON.stringify({ url }) });
+        spPreviewTracks = res.tracks || [];
+        $('spPreviewTitle').textContent = res.name || 'Spotify lista';
+        $('spPreviewCount').textContent = `${res.trackCount} dal`;
+        $('spPreviewList').innerHTML = spPreviewTracks
+          .map((t, i) => `<div>${i + 1}. <strong>${t.artist}</strong> – ${t.title}</div>`)
+          .join('');
+        $('spPreviewBox').classList.remove('hidden');
+        if (res.partial) {
+          $('spError').textContent = 'Megjegyzés: a Spotify nyilvános beágyazott nézete legfeljebb 100 dalt ad vissza. Ha több mint 100 dal van a listában, használd lent az Exportify CSV vagy kézi lista beillesztését!';
+          $('spError').classList.remove('hidden');
+        }
+        if (!$('spDeckName').value.trim() && res.name) $('spDeckName').value = res.name;
+      } catch (err) {
+        spPreviewTracks = null;
+        $('spPreviewBox').classList.add('hidden');
+        $('spError').textContent = err.message;
+        $('spError').classList.remove('hidden');
+      } finally {
+        $('btnSpPreview').disabled = false;
+        $('btnSpPreview').textContent = 'Előnézet';
+      }
+    });
+    $('btnSpImport').addEventListener('click', async () => {
+      const url = $('spUrl').value.trim();
+      const rawText = $('spRawText').value.trim();
+      $('spError').classList.add('hidden');
+      if (!spPreviewTracks?.length && !url && !rawText) {
+        $('spError').textContent = 'Adj meg egy Spotify linket vagy illessz be egy listát!';
+        $('spError').classList.remove('hidden');
+        return;
+      }
+      $('btnSpImport').disabled = true;
+      $('btnSpImport').textContent = 'Indítás...';
+      try {
+        const res = await api('/api/editor/spotify/import', {
+          method: 'POST',
+          body: JSON.stringify({
+            url: spPreviewTracks?.length ? undefined : url,
+            tracks: spPreviewTracks?.length ? spPreviewTracks : undefined,
+            rawText: !spPreviewTracks?.length && !url ? rawText : undefined,
+            name: $('spDeckName').value.trim(),
+            emoji: $('spEmoji').value.trim() || '🟢',
+            color: $('spColor').value,
+          }),
+        });
+        $('spotifyModal').classList.add('hidden');
+        $('spotifyModal').classList.remove('flex');
+        $('spUrl').value = '';
+        $('spRawText').value = '';
+        $('spDeckName').value = '';
+        spPreviewTracks = null;
+        await loadDecks(false);
+        await selectDeck(res.deck.id);
+        switchTab('settings');
+        pollJobs();
+        showToast(`Spotify import elindult (${res.trackCount} dal)!`, '#12D6A0');
+      } catch (err) {
+        $('spError').textContent = err.message;
+        $('spError').classList.remove('hidden');
+      } finally {
+        $('btnSpImport').disabled = false;
+        $('btnSpImport').textContent = '⬇ Importálás & Letöltés indítása';
+      }
+    });
+
+    // Új pakli modal
+    $('btnNewDeckModal').addEventListener('click', () => { $('newDeckModal').classList.remove('hidden'); $('newDeckModal').classList.add('flex'); });
+    $('btnCancelNewDeck').addEventListener('click', () => { $('newDeckModal').classList.add('hidden'); $('newDeckModal').classList.remove('flex'); });
+    $('newDeckForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const res = await api('/api/editor/decks', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: $('ndName').value,
+            id: $('ndId').value,
+            emoji: $('ndEmoji').value,
+            color: $('ndColor').value,
+            minYear: parseInt($('ndMin').value, 10),
+            maxYear: parseInt($('ndMax').value, 10),
+            targetCount: parseInt($('ndTarget').value, 10),
+          }),
+        });
+        $('newDeckModal').classList.add('hidden');
+        $('newDeckModal').classList.remove('flex');
+        $('newDeckForm').reset();
+        await loadDecks(false);
+        selectDeck(res.deck.id);
+        showToast(`Pakli létrehozva: ${res.deck.name}!`);
+      } catch (err) { showToast(err.message, '#FF4F7B'); }
+    });
+
+    // Dal szerkesztés modal
+    $('btnCancelEditTrack').addEventListener('click', () => { $('editTrackModal').classList.add('hidden'); $('editTrackModal').classList.remove('flex'); });
+    $('editTrackForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = $('etId').value;
+      try {
+        const res = await api(`/api/editor/decks/${encodeURIComponent(app.selectedDeckId)}/tracks/${encodeURIComponent(id)}`, {
+          method: 'PUT',
+          body: JSON.stringify({ title: $('etTitle').value, artist: $('etArtist').value, year: parseInt($('etYear').value, 10), accent: $('etAccent').value }),
+        });
+        const idx = app.tracks.findIndex((x) => x.id === id);
+        if (idx !== -1) app.tracks[idx] = { ...app.tracks[idx], ...res.track };
+        $('editTrackModal').classList.add('hidden');
+        $('editTrackModal').classList.remove('flex');
+        renderTracks();
+        showToast('Dal frissítve!');
+      } catch (err) { showToast(err.message, '#FF4F7B'); }
+    });
+
+    // Ha már van elmentett token a fülben, lépjünk be egyből
+    if (app.token) enterEditor();
+  </script>
+</body>
+</html>

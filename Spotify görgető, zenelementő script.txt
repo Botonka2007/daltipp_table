@@ -1,0 +1,48 @@
+(async () => {
+  const scroller =
+    document.querySelector('[data-testid="playlist-tracklist"]')?.closest('[data-overlayscrollbars-viewport], .os-viewport') ||
+    [...document.querySelectorAll('div')].find(el => el.scrollHeight > el.clientHeight + 200 && el.querySelector('[data-testid="tracklist-row"]')) ||
+    document.scrollingElement;
+
+  const map = new Map();
+  let idleRounds = 0;
+
+  const harvest = () => {
+    document.querySelectorAll('[data-testid="tracklist-row"], [role="row"]').forEach(row => {
+      const link = row.querySelector('[data-testid="internal-track-link"], a[href*="/track/"]');
+      const title = link?.innerText?.trim();
+      const artists = [...row.querySelectorAll('a[href*="/artist/"]')]
+        .map(a => a.innerText.trim())
+        .filter(Boolean);
+      if (!title || !artists.length) return;
+      const key = link?.getAttribute('href') || `${artists.join(',')}::${title}`;
+      if (!map.has(key)) map.set(key, `${artists.join(', ')} - ${title}`);
+    });
+  };
+
+  scroller.scrollTop = 0;
+  for (let i = 0; i < 400 && map.size < 308; i++) {
+    const before = map.size;
+    harvest();
+    if (map.size === before) idleRounds++;
+    else idleRounds = 0;
+    if (idleRounds >= 12) break;
+    scroller.scrollTop += Math.max(300, Math.floor(scroller.clientHeight * 0.75));
+    await new Promise(r => setTimeout(r, 250));
+  }
+  harvest();
+
+  const lines = [...map.values()].slice(0, 308);
+  const text = lines.join('\n');
+  console.log('Összegyűjtve:', map.size, '| Mentve:', lines.length);
+
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'playlist_308.txt';
+  a.click();
+  URL.revokeObjectURL(url);
+
+  navigator.clipboard?.writeText(text).catch(() => {});
+})();
