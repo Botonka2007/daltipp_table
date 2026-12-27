@@ -26,7 +26,7 @@ Ezután:
 
 Opcionális környezeti változók:
 - `PORT` (alapértelmezett: `80`)
-- `PUBLIC_REMOTE_URL` (alapértelmezett: `http://botonka.duckdns.org/daltipp/daltipp_remote`)
+- `PUBLIC_REMOTE_URL`
 
 ## Reverse proxy / HTTPS példa
 A szerver és a kliensek automatikusan kezelik a `/daltipp` előtagot (`/daltipp/ws`, `/daltipp/daltipp_remote/ws`, `/daltipp/api/...`).
