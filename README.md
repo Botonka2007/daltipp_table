@@ -23,14 +23,12 @@ npm start
 Ezután:
 - **TV / Projektor:** `http://localhost/daltipp` (80-as port, gyökérként `/` is működik)
 - **Telefonos vezérlő (LAN fallback):** `http://<SAJAT-IP>/daltipp/daltipp_remote`
-- **Publikus játék:** `http://botonka.duckdns.org/daltipp`
-- **Publikus QR cél:** `http://botonka.duckdns.org/daltipp/daltipp_remote?room=XXXX` (a lobbyban egy kattintással váltható a Publikus és a Helyi LAN QR között!)
 
 Opcionális környezeti változók:
 - `PORT` (alapértelmezett: `80`)
 - `PUBLIC_REMOTE_URL` (alapértelmezett: `http://botonka.duckdns.org/daltipp/daltipp_remote`)
 
-## Reverse proxy / HTTPS példa (`https://botonka.duckdns.org/daltipp`)
+## Reverse proxy / HTTPS példa
 A szerver és a kliensek automatikusan kezelik a `/daltipp` előtagot (`/daltipp/ws`, `/daltipp/daltipp_remote/ws`, `/daltipp/api/...`).
 
 ### Nginx példa
